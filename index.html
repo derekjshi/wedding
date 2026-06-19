@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Wedding planning tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..700;1,9..144,300..700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#FAF7F2;
+    --paper-raised:#FFFFFF;
+    --ink:#2B2A28;
+    --ink-soft:#6B6660;
+    --ink-faint:#A39E96;
+    --bronze:#8B6F4E;
+    --bronze-soft:#E8DECD;
+    --sage:#5C7A6E;
+    --sage-soft:#E2EAE5;
+    --clay:#B5483D;
+    --clay-soft:#F3DEDA;
+    --line:#D9D2C4;
+    --line-soft:#EAE5DA;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--paper);
+    color:var(--ink);
+    font-family:'Inter',system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .app{max-width:920px;margin:0 auto;padding:48px 32px 120px;}
+
+  /* ---------- Header ---------- */
+  .masthead{margin-bottom:40px;}
+  .masthead .eyebrow{
+    font-size:12px;letter-spacing:.12em;text-transform:uppercase;
+    color:var(--bronze);font-weight:600;margin-bottom:10px;
+  }
+  .masthead h1{
+    font-family:'Fraunces',serif;font-weight:500;font-size:40px;
+    margin:0 0 8px;line-height:1.1;letter-spacing:-0.01em;
+  }
+  .masthead h1 em{font-style:italic;font-weight:400;color:var(--bronze);}
+  .masthead .sub{color:var(--ink-soft);font-size:15px;max-width:560px;line-height:1.6;}
+
+  /* ---------- Foundation panel ---------- */
+  .foundation{
+    background:var(--paper-raised);
+    border:1px solid var(--line);
+    border-radius:14px;
+    padding:24px 28px;
+    margin-bottom:44px;
+  }
+  .foundation-head{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:18px;flex-wrap:wrap;gap:8px;}
+  .foundation-head h2{font-family:'Fraunces',serif;font-size:18px;font-weight:500;margin:0;}
+  .foundation-head .tag{font-size:12px;color:var(--ink-faint);}
+  .foundation-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:16px;}
+  .f-field label{display:block;font-size:12px;color:var(--ink-soft);margin-bottom:6px;}
+  .f-field input{
+    width:100%;border:1px solid var(--line);border-radius:8px;
+    padding:9px 11px;font-size:15px;font-family:'Inter',sans-serif;
+    background:var(--paper);color:var(--ink);
+  }
+  .f-field input:focus{outline:none;border-color:var(--bronze);}
+  .f-field .hint{font-size:11px;color:var(--ink-faint);margin-top:4px;}
+
+  /* ---------- Progress overview ---------- */
+  .overview{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:44px;}
+  .stat{background:var(--paper-raised);border:1px solid var(--line);border-radius:12px;padding:16px 18px;}
+  .stat .num{font-family:'Fraunces',serif;font-size:30px;font-weight:500;line-height:1;}
+  .stat .lbl{font-size:12px;color:var(--ink-soft);margin-top:6px;}
+  .stat.done .num{color:var(--sage);}
+  .stat.blocked .num{color:var(--clay);}
+  .stat.next .num{color:var(--bronze);}
+
+  /* ---------- Timeline ---------- */
+  .timeline{position:relative;}
+  .spine{
+    position:absolute;left:19px;top:8px;bottom:8px;width:2px;
+    background:var(--line);
+  }
+  .phase{position:relative;margin-bottom:8px;}
+  .phase-head{
+    display:flex;align-items:center;gap:16px;cursor:pointer;
+    padding:14px 0;position:relative;
+  }
+  .phase-dot{
+    width:40px;height:40px;border-radius:50%;flex:0 0 40px;
+    background:var(--paper-raised);border:2px solid var(--line);
+    display:flex;align-items:center;justify-content:center;
+    font-family:'Fraunces',serif;font-size:15px;color:var(--ink-soft);
+    position:relative;z-index:1;
+  }
+  .phase-dot.complete{background:var(--sage);border-color:var(--sage);color:#fff;}
+  .phase-dot.active{border-color:var(--bronze);color:var(--bronze);}
+  .phase-info{flex:1;}
+  .phase-info h3{font-family:'Fraunces',serif;font-size:19px;font-weight:500;margin:0 0 2px;}
+  .phase-info .when{font-size:12px;color:var(--ink-faint);}
+  .phase-progress{font-size:13px;color:var(--ink-soft);white-space:nowrap;}
+  .phase-progress strong{color:var(--ink);}
+  .chevron{color:var(--ink-faint);transition:transform .2s;flex:0 0 auto;}
+  .phase.open .chevron{transform:rotate(90deg);}
+
+  .phase-tasks{
+    margin-left:56px;
+    padding-bottom:18px;
+    display:none;
+  }
+  .phase.open .phase-tasks{display:block;}
+
+  .task{
+    position:relative;
+    background:var(--paper-raised);
+    border:1px solid var(--line-soft);
+    border-radius:10px;
+    padding:13px 16px;
+    margin-bottom:8px;
+    transition:border-color .15s;
+  }
+  .task:hover{border-color:var(--line);}
+  .task.is-blocked{background:var(--clay-soft);border-color:#E5C4BC;}
+  .task.is-done{opacity:.7;}
+  .task.is-done .task-title{text-decoration:line-through;color:var(--ink-soft);}
+
+  .task-row{display:flex;align-items:flex-start;gap:12px;}
+
+  .task-check{
+    width:20px;height:20px;border-radius:6px;border:1.5px solid var(--line);
+    flex:0 0 20px;margin-top:1px;cursor:pointer;
+    display:flex;align-items:center;justify-content:center;
+    background:var(--paper-raised);
+  }
+  .task-check.checked{background:var(--sage);border-color:var(--sage);}
+  .task-check.locked{cursor:not-allowed;background:var(--line-soft);}
+  .task-check svg{width:12px;height:12px;display:none;}
+  .task-check.checked svg{display:block;}
+
+  .task-body{flex:1;min-width:0;}
+  .task-title{font-size:14.5px;font-weight:500;margin:0 0 3px;line-height:1.4;}
+  .task-meta{display:flex;gap:10px;flex-wrap:wrap;align-items:center;}
+  .task-meta span{font-size:11.5px;color:var(--ink-faint);}
+  .badge{
+    font-size:10.5px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;
+    padding:2px 7px;border-radius:5px;
+  }
+  .badge.lead{background:var(--bronze-soft);color:#5C4A33;}
+  .badge.depends{background:var(--clay-soft);color:#7A3027;cursor:pointer;}
+
+  .dep-thread{
+    display:none;
+    margin-top:8px;
+    padding:8px 10px;
+    background:var(--paper);
+    border-left:2px solid var(--clay);
+    border-radius:0 6px 6px 0;
+    font-size:12.5px;
+    color:var(--ink-soft);
+  }
+  .dep-thread.shown{display:block;}
+  .dep-thread b{color:var(--clay);}
+
+  .task-note{margin-top:10px;}
+  .task-note textarea{
+    width:100%;border:1px solid var(--line);border-radius:7px;
+    padding:8px 10px;font-size:13px;font-family:'Inter',sans-serif;
+    background:var(--paper);color:var(--ink);resize:vertical;
+    min-height:36px;line-height:1.5;
+  }
+  .task-note textarea:focus{outline:none;border-color:var(--bronze);}
+  .task-note textarea::placeholder{color:var(--ink-faint);}
+  .task-note textarea:disabled{background:var(--line-soft);color:var(--ink-faint);cursor:not-allowed;}
+
+  .phase-bar{
+    height:5px;background:var(--line-soft);border-radius:3px;overflow:hidden;
+    margin-top:6px;width:140px;
+  }
+  .phase-bar-fill{height:100%;background:var(--sage);border-radius:3px;transition:width .3s;}
+
+  /* ---------- Footer controls ---------- */
+  .controls{
+    display:flex;justify-content:space-between;align-items:center;
+    margin-top:32px;padding-top:20px;border-top:1px solid var(--line);
+    font-size:12.5px;color:var(--ink-faint);
+  }
+  .controls button{
+    background:none;border:1px solid var(--line);color:var(--ink-soft);
+    font-size:12.5px;padding:7px 13px;border-radius:7px;cursor:pointer;
+    font-family:'Inter',sans-serif;
+  }
+  .controls button:hover{border-color:var(--ink-faint);color:var(--ink);}
+  .save-status{font-size:11.5px;color:var(--ink-faint);}
+
+  @media (max-width:640px){
+    .app{padding:32px 18px 100px;}
+    .overview{grid-template-columns:repeat(2,1fr);}
+    .phase-tasks{margin-left:0;padding-left:20px;border-left:1px dashed var(--line);}
+    .masthead h1{font-size:30px;}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="masthead">
+    <div class="eyebrow">Wedding planning tracker</div>
+    <h1>Everything, in the <em>right order</em>.</h1>
+    <div class="sub">Tasks are grouped by phase and locked until their dependencies are checked off — so you always know not just what's left, but what's actually next. Jot the actual decision under each task once it's settled.</div>
+  </div>
+
+  <div class="foundation">
+    <div class="foundation-head">
+      <h2>Your foundation</h2>
+      <span class="tag">Sets the dependencies below</span>
+    </div>
+    <div class="foundation-grid">
+      <div class="f-field">
+        <label for="f-date">Wedding date (or target month)</label>
+        <input type="text" id="f-date" placeholder="e.g. May 2027">
+      </div>
+      <div class="f-field">
+        <label for="f-budget">Total budget</label>
+        <input type="text" id="f-budget" placeholder="e.g. $45,000">
+      </div>
+      <div class="f-field">
+        <label for="f-guests">Guest count (rough)</label>
+        <input type="text" id="f-guests" placeholder="e.g. 110">
+        <div class="hint">Drives venue size, catering cost, invites</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="overview" id="overview"></div>
+
+  <div class="timeline" id="timeline"></div>
+
+  <div class="controls">
+    <span class="save-status" id="save-status">Loading your plan…</span>
+    <button id="reset-btn">Reset all progress</button>
+  </div>
+
+</div>
+
+<script>
+const PHASES = [
+  {
+    id: "p0",
+    name: "First decisions",
+    when: "Now — these unlock everything else",
+    tasks: [
+      { id:"t-budget", title:"Agree on total budget", lead:"Do first", deps:[], hint:"e.g. $42,000 total, split 60/40 with parents" },
+      { id:"t-guests", title:"Set rough guest count range", lead:"Do first", deps:[], hint:"e.g. 100–120, mostly family + close friends" },
+      { id:"t-vision", title:"Talk through style, vibe, and must-haves", lead:"This week", deps:["t-budget"], hint:"e.g. outdoor, rustic, live band, no formal seating chart" },
+      { id:"t-priorities", title:"Rank priorities: venue, food, photos, attire, music", lead:"This week", deps:["t-budget"], hint:"e.g. food and photos matter most, flexible on flowers" },
+    ]
+  },
+  {
+    id: "p1",
+    name: "Venue & date",
+    when: "9–12 months out",
+    tasks: [
+      { id:"t-citylist", title:"Shortlist 3–5 venues that fit guest count and budget", lead:"2 weeks", deps:["t-budget","t-guests"], hint:"e.g. Oakwood Barn, The Mill House, Riverside Gardens" },
+      { id:"t-tours", title:"Tour venues and compare what's included", lead:"3 weeks", deps:["t-citylist"], hint:"e.g. Oakwood includes tables/linens, $500 overtime fee after 11pm" },
+      { id:"t-bookvenue", title:"Book venue and pay deposit", lead:"Locks your date", deps:["t-tours"], hint:"e.g. Oakwood Barn, May 15 2027, $2,500 deposit paid" },
+      { id:"t-officiant", title:"Confirm officiant and legal requirements", lead:"After venue", deps:["t-bookvenue"], hint:"e.g. Aunt Rosa, ordained online, marriage license needed 30 days prior" },
+      { id:"t-saveTheDate", title:"Send save-the-dates", lead:"6–8 mo out", deps:["t-bookvenue"], hint:"e.g. sent digitally via Paperless Post, mailed to grandparents" },
+    ]
+  },
+  {
+    id: "p2",
+    name: "Core vendors",
+    when: "8–10 months out",
+    tasks: [
+      { id:"t-caterer", title:"Book catering (or confirm if venue includes it)", lead:"High cost item", deps:["t-bookvenue","t-guests"], hint:"e.g. Thyme & Co, $85/head, buffet style" },
+      { id:"t-photo", title:"Book photographer", lead:"Books up fast", deps:["t-bookvenue"], hint:"e.g. Mara Lin Photography, 8hr package, $3,200" },
+      { id:"t-video", title:"Decide on videographer (yes/no), book if yes", lead:"Optional", deps:["t-bookvenue"], hint:"e.g. skipping video to save budget" },
+      { id:"t-music", title:"Book band or DJ", lead:"Books up fast", deps:["t-bookvenue"], hint:"e.g. DJ Marco, ceremony + reception, $1,800" },
+      { id:"t-florist", title:"Book florist / decor", lead:null, deps:["t-bookvenue","t-vision"], hint:"e.g. Petal & Pine, centerpieces + bouquet, $1,400" },
+      { id:"t-cake", title:"Taste and book cake / dessert", lead:null, deps:["t-caterer"], hint:"e.g. lemon + vanilla tiers from Sweet Layer Bakery, $600" },
+    ]
+  },
+  {
+    id: "p3",
+    name: "Look & feel",
+    when: "6–9 months out",
+    tasks: [
+      { id:"t-dress", title:"Order dress / suit", lead:"Long lead time", deps:["t-vision"], hint:"e.g. ordered from Bella Bridal, 4–5 month lead, alterations TBD" },
+      { id:"t-partyattire", title:"Coordinate wedding party attire", lead:null, deps:["t-dress"], hint:"e.g. sage green dresses, bridesmaids choose own style" },
+      { id:"t-invites", title:"Design and order invitations", lead:null, deps:["t-guests","t-vision"], hint:"e.g. Minted, sage/cream theme, ordered 150 sets" },
+      { id:"t-rings", title:"Order wedding bands", lead:null, deps:[], hint:"e.g. matching gold bands from Local Jewelers, $1,200 total" },
+      { id:"t-hairmakeup", title:"Book hair & makeup trial", lead:null, deps:["t-bookvenue"], hint:"e.g. trial booked with Glow Studio for March" },
+    ]
+  },
+  {
+    id: "p4",
+    name: "Logistics",
+    when: "4–6 months out",
+    tasks: [
+      { id:"t-guestlist", title:"Finalize full guest list with addresses", lead:null, deps:["t-guests"], hint:"e.g. 112 confirmed names, addresses collected in spreadsheet" },
+      { id:"t-sendinvites", title:"Mail invitations", lead:"8–10 weeks before", deps:["t-invites","t-guestlist"], hint:"e.g. mailed March 1, RSVP by April 15" },
+      { id:"t-rsvp", title:"Set up RSVP tracking", lead:null, deps:["t-sendinvites"], hint:"e.g. tracking via Google Sheet, 64 yes / 8 no so far" },
+      { id:"t-rooms", title:"Block hotel rooms for out-of-town guests", lead:null, deps:["t-bookvenue"], hint:"e.g. 15 rooms held at Hampton Inn, code WEDDING2027" },
+      { id:"t-registry", title:"Set up gift registry", lead:null, deps:[], hint:"e.g. registry on Zola, linked in invite insert" },
+      { id:"t-transport", title:"Arrange transportation for wedding day", lead:null, deps:["t-bookvenue"], hint:"e.g. shuttle booked for guests, 6pm and 11pm runs" },
+    ]
+  },
+  {
+    id: "p5",
+    name: "Final stretch",
+    when: "1–3 months out",
+    tasks: [
+      { id:"t-headcount", title:"Confirm final headcount from RSVPs", lead:null, deps:["t-rsvp"], hint:"e.g. 108 final confirmed" },
+      { id:"t-caterfinal", title:"Give caterer final headcount and menu choices", lead:null, deps:["t-headcount","t-caterer"], hint:"e.g. 108 confirmed, 12 vegetarian, 3 gluten-free" },
+      { id:"t-seating", title:"Build seating chart", lead:null, deps:["t-headcount"], hint:"e.g. 14 tables of 8, finalized in spreadsheet" },
+      { id:"t-vows", title:"Write vows / ceremony details with officiant", lead:null, deps:["t-officiant"], hint:"e.g. draft vows done, ceremony script reviewed with Aunt Rosa" },
+      { id:"t-timeline", title:"Build day-of timeline and share with all vendors", lead:null, deps:["t-caterfinal","t-music","t-photo"], hint:"e.g. timeline shared with all vendors, ceremony 4pm sharp" },
+      { id:"t-final-fit", title:"Final dress/suit fitting", lead:null, deps:["t-dress"], hint:"e.g. final fitting scheduled 2 weeks before" },
+      { id:"t-payments", title:"Confirm final payments and tips for all vendors", lead:null, deps:["t-timeline"], hint:"e.g. all final balances paid, tips in labeled envelopes" },
+      { id:"t-emergency", title:"Pack day-of emergency kit & confirm who's holding what", lead:null, deps:[], hint:"e.g. maid of honor has the kit: pins, tape, stain remover" },
+    ]
+  },
+];
+
+const ALL_TASKS = {};
+PHASES.forEach(p => p.tasks.forEach(t => { t.phaseId = p.id; ALL_TASKS[t.id] = t; }));
+
+let state = { checked:{}, notes:{}, foundation:{date:"",budget:"",guests:""}, openPhase:null };
+let saveTimer = null;
+const STORAGE_KEY = 'wedding-tracker-state-v2';
+
+function isDone(id){ return !!state.checked[id]; }
+function isUnlocked(t){ return t.deps.every(d => isDone(d)); }
+function titleOf(id){ return ALL_TASKS[id] ? ALL_TASKS[id].title : id; }
+
+function loadState(){
+  const statusEl = document.getElementById('save-status');
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(raw){
+      const parsed = JSON.parse(raw);
+      state.checked = parsed.checked || {};
+      state.notes = parsed.notes || {};
+      state.foundation = parsed.foundation || {date:"",budget:"",guests:""};
+    }
+    statusEl.textContent = 'Saved on this device';
+  }catch(e){
+    statusEl.textContent = 'Could not load — starting fresh';
+  }
+  document.getElementById('f-date').value = state.foundation.date;
+  document.getElementById('f-budget').value = state.foundation.budget;
+  document.getElementById('f-guests').value = state.foundation.guests;
+  render();
+}
+
+function queueSave(){
+  const statusEl = document.getElementById('save-status');
+  statusEl.textContent = 'Saving…';
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(()=>{
+    try{
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      statusEl.textContent = 'Saved on this device';
+    }catch(e){
+      statusEl.textContent = 'Could not save — your browser may be blocking storage';
+    }
+  }, 350);
+}
+
+function toggleTask(id){
+  const t = ALL_TASKS[id];
+  if(!t) return;
+  if(!isDone(id) && !isUnlocked(t)) return;
+  if(isDone(id)){
+    delete state.checked[id];
+  } else {
+    state.checked[id] = true;
+  }
+  queueSave();
+  render();
+}
+
+function updateNote(id, value){
+  if(value.trim() === ''){
+    delete state.notes[id];
+  } else {
+    state.notes[id] = value;
+  }
+  queueSave();
+}
+
+function togglePhase(pid){
+  state.openPhase = (state.openPhase === pid) ? null : pid;
+  render();
+}
+
+function toggleDepThread(taskId, btn){
+  const wrap = btn.closest('.task').querySelector('.dep-thread');
+  wrap.classList.toggle('shown');
+}
+
+function escapeHtml(s){
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function escapeAttr(s){
+  return escapeHtml(s).replace(/"/g,'&quot;');
+}
+
+function render(){
+  let totalTasks = 0, doneTasks = 0, blockedTasks = 0;
+  PHASES.forEach(p => p.tasks.forEach(t => {
+    totalTasks++;
+    if(isDone(t.id)) doneTasks++;
+    else if(!isUnlocked(t)) blockedTasks++;
+  }));
+  const readyTasks = totalTasks - doneTasks - blockedTasks;
+  const pct = totalTasks ? Math.round((doneTasks/totalTasks)*100) : 0;
+
+  document.getElementById('overview').innerHTML = `
+    <div class="stat done"><div class="num">${pct}%</div><div class="lbl">Overall complete</div></div>
+    <div class="stat"><div class="num">${doneTasks}/${totalTasks}</div><div class="lbl">Tasks done</div></div>
+    <div class="stat next"><div class="num">${readyTasks}</div><div class="lbl">Ready to tackle now</div></div>
+    <div class="stat blocked"><div class="num">${blockedTasks}</div><div class="lbl">Waiting on earlier steps</div></div>
+  `;
+
+  let firstIncompletePhase = null;
+  const timelineHtml = PHASES.map(p => {
+    const total = p.tasks.length;
+    const done = p.tasks.filter(t=>isDone(t.id)).length;
+    const complete = done === total;
+    if(!complete && firstIncompletePhase === null) firstIncompletePhase = p.id;
+    const isOpen = state.openPhase === p.id || (state.openPhase === null && firstIncompletePhase === p.id && !complete);
+    const dotClass = complete ? 'complete' : (done > 0 ? 'active' : '');
+    const dotContent = complete
+      ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="width:18px;height:18px"><path d="M5 13l4 4L19 7"/></svg>`
+      : (PHASES.indexOf(p)+1);
+
+    const tasksHtml = p.tasks.map(t => {
+      const done_ = isDone(t.id);
+      const unlocked = isUnlocked(t);
+      const blocked = !done_ && !unlocked;
+      const checkSvg = `<svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3"><path d="M5 13l4 4L19 7"/></svg>`;
+      const depNames = t.deps.map(titleOf);
+      const depBadge = (blocked && t.deps.length)
+        ? `<span class="badge depends" onclick="toggleDepThread('${t.id}', this)">waiting on ${t.deps.length} step${t.deps.length>1?'s':''}</span>`
+        : '';
+      const leadBadge = t.lead ? `<span class="badge lead">${escapeHtml(t.lead)}</span>` : '';
+      const depThread = (t.deps.length) ? `
+        <div class="dep-thread">
+          Unlocks once you finish: <b>${depNames.map(escapeHtml).join(', ')}</b>
+        </div>` : '';
+      const noteVal = state.notes[t.id] || '';
+      const placeholder = blocked ? 'Unlocks once dependencies are done' : (t.hint || 'Add the decision or details here');
+
+      return `
+        <div class="task ${blocked?'is-blocked':''} ${done_?'is-done':''}">
+          <div class="task-row">
+            <div class="task-check ${done_?'checked':''} ${blocked?'locked':''}" onclick="toggleTask('${t.id}')">${checkSvg}</div>
+            <div class="task-body">
+              <p class="task-title">${escapeHtml(t.title)}</p>
+              <div class="task-meta">
+                ${leadBadge}
+                ${depBadge}
+              </div>
+              ${depThread}
+              <div class="task-note">
+                <textarea
+                  ${blocked ? 'disabled' : ''}
+                  placeholder="${escapeAttr(placeholder)}"
+                  oninput="updateNote('${t.id}', this.value); this.style.height='auto'; this.style.height=this.scrollHeight+'px';"
+                >${escapeHtml(noteVal)}</textarea>
+              </div>
+            </div>
+          </div>
+        </div>`;
+    }).join('');
+
+    return `
+      <div class="phase ${isOpen?'open':''}">
+        <div class="phase-head" onclick="togglePhase('${p.id}')">
+          <div class="phase-dot ${dotClass}">${dotContent}</div>
+          <div class="phase-info">
+            <h3>${escapeHtml(p.name)}</h3>
+            <div class="when">${escapeHtml(p.when)}</div>
+            <div class="phase-bar"><div class="phase-bar-fill" style="width:${total?Math.round(done/total*100):0}%"></div></div>
+          </div>
+          <div class="phase-progress"><strong>${done}</strong>/${total}</div>
+          <svg class="chevron" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"/></svg>
+        </div>
+        <div class="phase-tasks">${tasksHtml}</div>
+      </div>
+    `;
+  }).join('');
+
+  document.getElementById('timeline').innerHTML = `<div class="spine"></div>` + timelineHtml;
+
+  document.querySelectorAll('.task-note textarea').forEach(ta=>{
+    ta.style.height = 'auto';
+    ta.style.height = ta.scrollHeight + 'px';
+  });
+}
+
+document.getElementById('f-date').addEventListener('input', e=>{ state.foundation.date = e.target.value; queueSave(); });
+document.getElementById('f-budget').addEventListener('input', e=>{ state.foundation.budget = e.target.value; queueSave(); });
+document.getElementById('f-guests').addEventListener('input', e=>{ state.foundation.guests = e.target.value; queueSave(); });
+
+document.getElementById('reset-btn').addEventListener('click', ()=>{
+  if(!confirm('Reset all progress on this device? This clears every checkbox and note. Budget, date, and guest count will stay.')) return;
+  state.checked = {};
+  state.notes = {};
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  render();
+});
+
+loadState();
+</script>
+</body>
+</html>
